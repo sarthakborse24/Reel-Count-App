@@ -8,6 +8,7 @@ import 'screens/friends_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/floating_counter_overlay.dart';
 
 /// Entry point for the accessibility overlay (required by flutter_accessibility_service).
 @pragma("vm:entry-point")
@@ -15,7 +16,7 @@ void accessibilityOverlay() {
   runApp(
     const MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: SizedBox.shrink(), // Invisible overlay — detection only
+      home: FloatingCounterOverlay(),
     ),
   );
 }

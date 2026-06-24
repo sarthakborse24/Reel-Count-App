@@ -1,12 +1,19 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter_accessibility_service/accessibility_event.dart';
 import 'package:flutter_accessibility_service/constants.dart';
 import 'package:flutter_accessibility_service/flutter_accessibility_service.dart';
+import 'package:flutter_accessibility_service/config/overlay_config.dart';
+import 'package:flutter_accessibility_service/config/overlay_gravity.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/brain_state.dart';
 
 /// BrainPal-style reel detection via Android Accessibility Service.
 ///
 /// Monitors accessibility events from Instagram and YouTube, detecting when
-/// the user scrolls to a new reel/short.
+/// the user scrolls to a new reel/short. Shows a floating counter overlay
+/// on screen while the user is in a reels/shorts section.
 class ReelDetectorService {
   // ─── Supported App Packages ────────────────────────────────────────
   static const _instagramPackage = 'com.instagram.android';
@@ -28,9 +35,19 @@ class ReelDetectorService {
   bool _isInReelsSection = false;
   int _scrollEventCount = 0;
 
+  // ─── Overlay state ──────────────────────────────────────────────────
+  bool _isOverlayVisible = false;
+  int _sessionCount = 0;
+  String _currentPlatform = '';
+
+  // Track which app was last in foreground to detect leaving reels
+  String? _lastForegroundPackage;
+
   // ─── Service Control ───────────────────────────────────────────────
 
   bool get isRunning => _isRunning;
+  bool get isOverlayVisible => _isOverlayVisible;
+  int get sessionCount => _sessionCount;
 
   /// Check if the accessibility service permission is granted.
   static Future<bool> isPermissionEnabled() async {
@@ -86,12 +103,100 @@ class ReelDetectorService {
     _isRunning = false;
     _isInReelsSection = false;
     _scrollEventCount = 0;
+    _hideOverlay();
     print('[ReelDetector] Detection stopped');
   }
 
   void dispose() {
     stopDetection();
     _reelController.close();
+  }
+
+  // ─── Overlay Management ────────────────────────────────────────────
+
+  /// Show the floating counter overlay on top of other apps.
+  Future<void> _showOverlay(String platform) async {
+    if (_isOverlayVisible) return;
+    try {
+      _currentPlatform = platform;
+      await _updateOverlayData();
+      await FlutterAccessibilityService.showOverlayWindow(
+        const OverlayConfig(
+          clickableThrough: true,
+          width: 200,
+          height: 80,
+          gravity: OverlayGravity.topRight,
+        ),
+      );
+      _isOverlayVisible = true;
+      print('[ReelDetector] 🟢 Overlay shown for $platform');
+    } catch (e) {
+      print('[ReelDetector] Failed to show overlay: $e');
+    }
+  }
+
+  /// Hide the floating counter overlay.
+  Future<void> _hideOverlay() async {
+    if (!_isOverlayVisible) return;
+    try {
+      await FlutterAccessibilityService.hideOverlayWindow();
+      _isOverlayVisible = false;
+      _sessionCount = 0;
+      print('[ReelDetector] 🔴 Overlay hidden');
+    } catch (e) {
+      print('[ReelDetector] Failed to hide overlay: $e');
+    }
+  }
+
+  /// Write current count data to SharedPreferences so the overlay can read it.
+  Future<void> _updateOverlayData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final totalCount = (prefs.getInt('overlay_reel_count') ?? 0);
+      final brainState = BrainState.fromCount(totalCount);
+
+      await prefs.setInt('overlay_reel_count', totalCount);
+      await prefs.setString('overlay_platform', _currentPlatform);
+      await prefs.setString('overlay_brain_emoji', brainState.emoji);
+      await prefs.setInt('overlay_brain_color', brainState.color.toARGB32());
+    } catch (e) {
+      print('[ReelDetector] Failed to update overlay data: $e');
+    }
+  }
+
+  /// Increment the overlay count in SharedPreferences and refresh overlay.
+  Future<void> _incrementOverlayCount(String platform) async {
+    _sessionCount++;
+    _currentPlatform = platform;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      // Read the total count from today's stats (written by StatsService)
+      final todayKey = 'stats_${DateTime.now().toIso8601String().substring(0, 10)}';
+      final raw = prefs.getString(todayKey);
+      int totalCount = 0;
+      if (raw != null) {
+        // DailyStats is stored as JSON: {"total":5,"youtube":2,"instagram":3,...}
+        try {
+          final decoded = Map<String, dynamic>.from(
+            const JsonDecoder().convert(raw) as Map,
+          );
+          totalCount = (decoded['total'] as int?) ?? 0;
+        } catch (_) {
+          totalCount = _sessionCount;
+        }
+      }
+      // If we can't read from stats, use at least the session count
+      if (totalCount == 0) totalCount = _sessionCount;
+
+      final brainState = BrainState.fromCount(totalCount);
+      await prefs.setInt('overlay_reel_count', totalCount);
+      await prefs.setString('overlay_platform', platform);
+      await prefs.setString('overlay_brain_emoji', brainState.emoji);
+      await prefs.setInt('overlay_brain_color', brainState.color.toARGB32());
+    } catch (e) {
+      print('[ReelDetector] Failed to increment overlay count: $e');
+    }
   }
 
   // ─── Event Processing ──────────────────────────────────────────────
@@ -108,7 +213,22 @@ class ReelDetectorService {
     final isInstagram = pkg == _instagramPackage;
     final isYouTube = pkg == _youtubePackage;
 
-    if (!isInstagram && !isYouTube) return;
+    // If user switched to a non-supported app, hide overlay
+    if (!isInstagram && !isYouTube) {
+      if (_isOverlayVisible && pkg != _lastForegroundPackage) {
+        // User left Instagram/YouTube — hide overlay
+        if (event.eventType == EventType.typeWindowStateChanged) {
+          _isInReelsSection = false;
+          _scrollEventCount = 0;
+          _hideOverlay();
+          _lastForegroundPackage = pkg;
+        }
+      }
+      return;
+    }
+
+    _lastForegroundPackage = pkg;
+
     if (isInstagram && !trackInstagram) return;
     if (isYouTube && !trackYouTube) return;
 
@@ -133,6 +253,8 @@ class ReelDetectorService {
 
     if (event.eventType == EventType.typeWindowStateChanged) {
       // Window state changes happen when navigating to a new section
+      bool wasInReels = _isInReelsSection;
+
       if (platform == 'instagram') {
         // Instagram Reels indicators
         _isInReelsSection = capturedText.contains('reel') ||
@@ -150,6 +272,11 @@ class ReelDetectorService {
       if (_isInReelsSection) {
         _scrollEventCount = 0;
         print('[ReelDetector] Entered $platform reels section');
+        // Show overlay when entering reels
+        _showOverlay(platform);
+      } else if (wasInReels && !_isInReelsSection) {
+        // User navigated away from reels section within the app
+        _hideOverlay();
       }
     }
 
@@ -158,12 +285,18 @@ class ReelDetectorService {
       if (platform == 'instagram') {
         if (capturedText.contains('reel') ||
             texts.any((t) => t.toLowerCase().contains('reel'))) {
-          _isInReelsSection = true;
+          if (!_isInReelsSection) {
+            _isInReelsSection = true;
+            _showOverlay(platform);
+          }
         }
       } else {
         if (capturedText.contains('short') ||
             texts.any((t) => t.toLowerCase().contains('short'))) {
-          _isInReelsSection = true;
+          if (!_isInReelsSection) {
+            _isInReelsSection = true;
+            _showOverlay(platform);
+          }
         }
       }
     }
@@ -210,6 +343,9 @@ class ReelDetectorService {
       print(
           '[ReelDetector] 🎬 Reel detected on $platform (scroll #$_scrollEventCount)');
       _reelController.add(platform);
+
+      // Update overlay count
+      _incrementOverlayCount(platform);
     }
   }
 }
