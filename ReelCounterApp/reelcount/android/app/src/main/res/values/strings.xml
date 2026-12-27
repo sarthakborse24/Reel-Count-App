@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_description">Reel Counter checks screen controls and scrolls in Instagram and YouTube to count short videos, display your total and optionally cover the feed at your limit. Screen content stays on this device. Account sync shares counts.</string>
+</resources>

@@ -18,12 +18,8 @@ dependencies:
   # Local Storage
   shared_preferences: ^2.5.3
 
-  # Accessibility Service (reel detection)
-  flutter_accessibility_service: ^1.0.0
-
   # UI
   fl_chart: ^0.70.2
-  google_fonts: ^6.2.1
 
   # State Management
   provider: ^6.1.5

@@ -11,33 +11,29 @@ import '../services/stats_service.dart';
 import '../services/supabase_service.dart';
 
 /// Central app state — drives the entire UI via Provider.
-class AppState extends ChangeNotifier {
+class AppState extends ChangeNotifier with WidgetsBindingObserver {
   late final SharedPreferences _prefs;
   late final AuthService _authService;
   late final StatsService _statsService;
-  late final ReelDetectorService _reelDetector;
+  Timer? _timer;
+  bool _refreshing = false;
 
   // ─── State ─────────────────────────────────────────────────────────
   DailyStats _todayStats = DailyStats.empty();
   List<Map<String, dynamic>> _weeklyStats = [];
   BrainState _brainState = BrainState.healthy;
   bool _isAccessibilityEnabled = false;
-  bool _isDetecting = false;
   bool _isInitialized = false;
   List<String> _friendCodes = [];
-
-  StreamSubscription<String>? _reelSubscription;
 
   // ─── Getters ───────────────────────────────────────────────────────
   DailyStats get todayStats => _todayStats;
   List<Map<String, dynamic>> get weeklyStats => _weeklyStats;
   BrainState get brainState => _brainState;
   bool get isAccessibilityEnabled => _isAccessibilityEnabled;
-  bool get isDetecting => _isDetecting;
   bool get isInitialized => _isInitialized;
   AuthService get authService => _authService;
   StatsService get statsService => _statsService;
-  ReelDetectorService get reelDetector => _reelDetector;
 
   int get dailyLimit => _statsService.dailyLimit;
   bool get trackYouTube => _statsService.trackYouTube;
@@ -50,7 +46,20 @@ class AppState extends ChangeNotifier {
   String? get email => _authService.email;
   String get username => _authService.username;
   String? get friendCode => _authService.friendCode;
-  bool get isSignedIn => _authService.isSignedIn;
+  bool get isSignedIn =>
+      _authService.isSignedIn || _prefs.getBool('local_mode') == true;
+  bool get isDetecting =>
+      isAccessibilityEnabled && isSignedIn && (trackInstagram || trackYouTube);
+  bool get blockAtLimit => _prefs.getBool('block_at_limit') ?? true;
+  Future<void> setBlocking(bool value) async {
+    await _prefs.setBool('block_at_limit', value);
+    notifyListeners();
+  }
+
+  Future<void> useOffline() async {
+    await _prefs.setBool('local_mode', true);
+    notifyListeners();
+  }
 
   List<String> get friendCodes => _friendCodes;
 
@@ -60,7 +69,6 @@ class AppState extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     _authService = AuthService(_prefs);
     _statsService = StatsService(_prefs);
-    _reelDetector = ReelDetectorService();
 
     // Load local data
     _todayStats = _statsService.getTodayStats();
@@ -76,11 +84,8 @@ class AppState extends ChangeNotifier {
     _isInitialized = true;
     notifyListeners();
 
-    // Auto-start detection if permission is enabled
-    if (_isAccessibilityEnabled && isSignedIn) {
-      await startDetection();
-    }
-
+    WidgetsBinding.instance.addObserver(this);
+    didChangeAppLifecycleState(AppLifecycleState.resumed);
     // Cleanup old data
     await _statsService.cleanupOldData();
   }
@@ -91,29 +96,19 @@ class AppState extends ChangeNotifier {
     final uid = await _authService.signInWithGoogle();
     if (uid != null) {
       notifyListeners();
-      // Start detection after sign-in
-      if (_isAccessibilityEnabled) {
-        await startDetection();
-      }
       return true;
     }
     return false;
   }
 
   Future<bool> signInAnonymously() async {
-    final uid = await _authService.signInAnonymously();
-    if (uid != null) {
-      notifyListeners();
-      if (_isAccessibilityEnabled) {
-        await startDetection();
-      }
-      return true;
-    }
-    return false;
+    final account = await _authService.signInAnonymously();
+    notifyListeners();
+    return account != null;
   }
 
   Future<void> signOut() async {
-    stopDetection();
+    await _prefs.setBool('local_mode', false);
     await _authService.signOut();
     notifyListeners();
   }
@@ -125,47 +120,51 @@ class AppState extends ChangeNotifier {
 
   // ─── Reel Detection ────────────────────────────────────────────────
 
-  Future<void> startDetection() async {
-    if (_isDetecting) return;
-
-    await _reelDetector.startDetection(
-      trackInstagram: _statsService.trackInstagram,
-      trackYouTube: _statsService.trackYouTube,
-    );
-
-    _reelSubscription = _reelDetector.reelDetected.listen((platform) {
-      _onReelDetected(platform);
-    });
-
-    _isDetecting = _reelDetector.isRunning;
-    notifyListeners();
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _timer?.cancel();
+    if (state == AppLifecycleState.resumed) {
+      _reload();
+      _timer = Timer.periodic(const Duration(seconds: 3), (_) => _reload());
+    }
   }
 
-  void stopDetection() {
-    _reelSubscription?.cancel();
-    _reelSubscription = null;
-    _reelDetector.stopDetection();
-    _isDetecting = false;
-    notifyListeners();
+  Future<void> _reload() async {
+    if (_refreshing) return;
+    _refreshing = true;
+    try {
+      final enabled = await ReelDetectorService.isPermissionEnabled();
+      final today = _statsService.todayKey();
+      await _prefs.reload();
+      if (!_isInitialized) return;
+      if (enabled != _isAccessibilityEnabled ||
+          _todayStats.encode() != _statsService.getTodayStats().encode() ||
+          _weeklyStats.last['date'] != today.substring(6)) {
+        _isAccessibilityEnabled = enabled;
+        refreshStats();
+      }
+      final account = uid;
+      if (account != null) {
+        final key = 'pending_${today.substring(6)}_$account';
+        final pending = _prefs.getInt(key) ?? 0;
+        if (pending > 0) {
+          await _prefs.remove(key);
+          unawaited(_sync(account, pending));
+        }
+      }
+    } finally {
+      _refreshing = false;
+    }
   }
 
-  Future<void> checkAccessibilityPermission() async {
-    _isAccessibilityEnabled = await ReelDetectorService.isPermissionEnabled();
-    notifyListeners();
+  Future<void> _sync(String account, int count) async {
+    for (var i = 0; i < count && uid == account; i++) {
+      if (await SupabaseService.incrementReelCount(account) == 0) break;
+    }
   }
 
-  Future<void> requestAccessibilityPermission() async {
-    await ReelDetectorService.requestPermission();
-    _isAccessibilityEnabled = await ReelDetectorService.isPermissionEnabled();
-    notifyListeners();
-  }
-
-  void _onReelDetected(String platform) async {
-    _todayStats = await _statsService.incrementCount(platform, uid: uid);
-    _brainState = BrainState.fromCount(_todayStats.total);
-    _weeklyStats = _statsService.getWeeklyStats();
-    notifyListeners();
-  }
+  Future<void> requestAccessibilityPermission() =>
+      ReelDetectorService.requestPermission();
 
   // ─── Manual Count (fallback) ───────────────────────────────────────
 
@@ -185,20 +184,11 @@ class AppState extends ChangeNotifier {
 
   Future<void> setTrackYouTube(bool value) async {
     await _statsService.setTrackYouTube(value);
-    // Restart detection with new settings
-    if (_isDetecting) {
-      stopDetection();
-      await startDetection();
-    }
     notifyListeners();
   }
 
   Future<void> setTrackInstagram(bool value) async {
     await _statsService.setTrackInstagram(value);
-    if (_isDetecting) {
-      stopDetection();
-      await startDetection();
-    }
     notifyListeners();
   }
 
@@ -249,8 +239,9 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
-    _reelSubscription?.cancel();
-    _reelDetector.dispose();
+    _isInitialized = false;
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
     super.dispose();
   }
 }

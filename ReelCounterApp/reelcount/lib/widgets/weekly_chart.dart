@@ -1,7 +1,6 @@
 import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 
 /// Weekly bar chart showing last 7 days of reel counts.
@@ -66,7 +65,7 @@ class WeeklyChart extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       label,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w500,
                         color: idx == stats.length - 1
@@ -121,7 +120,7 @@ class WeeklyChart extends StatelessWidget {
                 final data = stats[group.x.toInt()];
                 return BarTooltipItem(
                   '${data['total']} reels',
-                  GoogleFonts.inter(
+                  TextStyle(
                     color: AppTheme.textPrimary,
                     fontWeight: FontWeight.w600,
                     fontSize: 12,

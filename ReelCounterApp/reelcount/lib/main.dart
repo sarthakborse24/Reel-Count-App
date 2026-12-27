@@ -8,18 +8,6 @@ import 'screens/friends_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
 import 'theme/app_theme.dart';
-import 'widgets/floating_counter_overlay.dart';
-
-/// Entry point for the accessibility overlay (required by flutter_accessibility_service).
-@pragma("vm:entry-point")
-void accessibilityOverlay() {
-  runApp(
-    const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: FloatingCounterOverlay(),
-    ),
-  );
-}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -119,8 +107,8 @@ class _SplashScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               ShaderMask(
-                shaderCallback: (bounds) =>
-                    AppTheme.accentGradient.createShader(bounds),
+                shaderCallback:
+                    (bounds) => AppTheme.accentGradient.createShader(bounds),
                 child: const Text(
                   'Reel Counter',
                   style: TextStyle(
@@ -158,32 +146,20 @@ class _MainShell extends StatefulWidget {
 class _MainShellState extends State<_MainShell> {
   int _currentIndex = 0;
 
-  final _screens = const [
-    HomeScreen(),
-    FriendsScreen(),
-    SettingsScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: _screens,
+        children: [
+          HomeScreen(onManual: () => _showManualCountSheet(context)),
+          const FriendsScreen(),
+          const SettingsScreen(),
+        ],
       ),
-      // FAB for manual count
-      floatingActionButton: _currentIndex == 0
-          ? FloatingActionButton(
-              onPressed: () => _showManualCountSheet(context),
-              backgroundColor: AppTheme.accentPurple,
-              child: const Icon(Icons.add_rounded, size: 28),
-            )
-          : null,
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          border: Border(
-            top: BorderSide(color: AppTheme.border, width: 0.5),
-          ),
+          border: Border(top: BorderSide(color: AppTheme.border, width: 0.5)),
         ),
         child: NavigationBar(
           selectedIndex: _currentIndex,
@@ -191,18 +167,15 @@ class _MainShellState extends State<_MainShell> {
           height: 70,
           destinations: const [
             NavigationDestination(
-              icon: Text('📊', style: TextStyle(fontSize: 22)),
-              selectedIcon: Text('📊', style: TextStyle(fontSize: 24)),
-              label: 'Stats',
+              icon: Icon(Icons.donut_large_rounded),
+              label: 'Today',
             ),
             NavigationDestination(
-              icon: Text('👥', style: TextStyle(fontSize: 22)),
-              selectedIcon: Text('👥', style: TextStyle(fontSize: 24)),
+              icon: Icon(Icons.people_outline),
               label: 'Friends',
             ),
             NavigationDestination(
-              icon: Text('⚙️', style: TextStyle(fontSize: 22)),
-              selectedIcon: Text('⚙️', style: TextStyle(fontSize: 24)),
+              icon: Icon(Icons.tune_rounded),
               label: 'Settings',
             ),
           ],
@@ -246,10 +219,7 @@ class _MainShellState extends State<_MainShell> {
                 const SizedBox(height: 6),
                 const Text(
                   'Tap to record a reel you just watched',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppTheme.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
                 ),
                 const SizedBox(height: 24),
                 Row(

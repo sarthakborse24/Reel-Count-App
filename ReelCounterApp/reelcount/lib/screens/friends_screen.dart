@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user_profile.dart';
@@ -37,11 +36,12 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
   Future<void> _loadFriends() async {
     final appState = context.read<AppState>();
-    if (appState.friendCodes.isEmpty) return;
+    if (appState.uid == null || appState.friendCodes.isEmpty) return;
 
     setState(() => _isLoading = true);
-    _friendProfiles =
-        await SupabaseService.getFriendProfiles(appState.friendCodes);
+    _friendProfiles = await SupabaseService.getFriendProfiles(
+      appState.friendCodes,
+    );
     if (mounted) setState(() => _isLoading = false);
   }
 
@@ -58,12 +58,14 @@ class _FriendsScreenState extends State<FriendsScreen> {
       if (success) {
         _friendCodeController.clear();
         _loadFriends();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Friend added! 🎉')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Friend added! 🎉')));
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Friend code not found or already added')),
+          const SnackBar(
+            content: Text('Friend code not found or already added'),
+          ),
         );
       }
     }
@@ -71,6 +73,17 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (context.watch<AppState>().uid == null) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: Text(
+            'You’re using Reel Counter offline. Sign out in Settings and use an account to connect with friends.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
     return Consumer<AppState>(
       builder: (context, state, _) {
         return CustomScrollView(
@@ -81,10 +94,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               backgroundColor: AppTheme.bgPrimary,
               title: Text(
                 '👥 Friends',
-                style: GoogleFonts.inter(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               ),
             ),
             SliverPadding(
@@ -138,7 +148,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   children: [
                     Text(
                       state.username,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.textPrimary,
@@ -147,7 +157,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                     const SizedBox(height: 2),
                     Text(
                       '${state.brainState.emoji} ${state.brainState.label}',
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 13,
                         color: state.brainState.color,
                         fontWeight: FontWeight.w500,
@@ -162,7 +172,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 children: [
                   Text(
                     '${state.todayStats.total}',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w900,
                       color: AppTheme.textPrimary,
@@ -170,10 +180,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   ),
                   Text(
                     'today',
-                    style: GoogleFonts.inter(
-                      fontSize: 11,
-                      color: AppTheme.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                   ),
                 ],
               ),
@@ -192,7 +199,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               children: [
                 Text(
                   'Your Code',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: AppTheme.textMuted,
@@ -201,7 +208,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 const Spacer(),
                 Text(
                   state.friendCode ?? 'REEL-XXXX-XXXX',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.accentCyan,
@@ -212,16 +219,17 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 GestureDetector(
                   onTap: () {
                     if (state.friendCode != null) {
-                      Clipboard.setData(
-                          ClipboardData(text: state.friendCode!));
+                      Clipboard.setData(ClipboardData(text: state.friendCode!));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Friend code copied! 📋')),
+                        const SnackBar(content: Text('Friend code copied! 📋')),
                       );
                     }
                   },
-                  child: const Icon(Icons.copy_rounded,
-                      size: 18, color: AppTheme.textMuted),
+                  child: const Icon(
+                    Icons.copy_rounded,
+                    size: 18,
+                    color: AppTheme.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -238,10 +246,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
           child: TextField(
             controller: _friendCodeController,
             textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(
-              hintText: 'Enter friend code...',
-            ),
-            style: GoogleFonts.inter(
+            decoration: const InputDecoration(hintText: 'Enter friend code...'),
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppTheme.textPrimary,
@@ -254,15 +260,20 @@ class _FriendsScreenState extends State<FriendsScreen> {
           height: 52,
           child: ElevatedButton(
             onPressed: _isAdding ? null : _addFriend,
-            child: _isAdding
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white),
-                  )
-                : Text('Add 👋',
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+            child:
+                _isAdding
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                    : Text(
+                      'Add 👋',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
           ),
         ),
       ],
@@ -292,7 +303,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           children: [
             Text(
               "🏆 Today's Leaderboard",
-              style: GoogleFonts.inter(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.textPrimary,
@@ -300,10 +311,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             ),
             Text(
               '${_friendProfiles.length} friends',
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                color: AppTheme.textMuted,
-              ),
+              style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
             ),
           ],
         ),
@@ -326,7 +334,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 const SizedBox(height: 12),
                 Text(
                   'No friends yet',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.textPrimary,
@@ -335,10 +343,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 const SizedBox(height: 4),
                 Text(
                   'Share your code and add friends!',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: AppTheme.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
                 ),
               ],
             ),
@@ -353,12 +358,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
               rank: idx + 1,
               profile: profile,
               isCurrentUser: isMe,
-              onRemove: isMe
-                  ? null
-                  : () {
-                      state.removeFriend(profile.friendCode);
-                      _loadFriends();
-                    },
+              onRemove:
+                  isMe
+                      ? null
+                      : () {
+                        state.removeFriend(profile.friendCode);
+                        _loadFriends();
+                      },
             );
           }),
       ],

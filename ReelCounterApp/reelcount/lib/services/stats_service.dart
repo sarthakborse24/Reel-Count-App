@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,7 +17,7 @@ class StatsService {
 
   // ─── Date Keys (same format as extension) ───────────────────────────
 
-  String _todayKey() => '$_statsPrefix${_dateFormat.format(DateTime.now())}';
+  String todayKey() => '$_statsPrefix${_dateFormat.format(DateTime.now())}';
 
   String _dateKey(int daysAgo) {
     final date = DateTime.now().subtract(Duration(days: daysAgo));
@@ -26,7 +27,7 @@ class StatsService {
   // ─── Daily Stats ────────────────────────────────────────────────────
 
   DailyStats getTodayStats() {
-    final raw = _prefs.getString(_todayKey());
+    final raw = _prefs.getString(todayKey());
     if (raw == null) return DailyStats.empty();
     return DailyStats.decode(raw);
   }
@@ -35,21 +36,11 @@ class StatsService {
   Future<DailyStats> incrementCount(String platform, {String? uid}) async {
     final stats = getTodayStats();
     stats.increment(platform);
-    await _prefs.setString(_todayKey(), stats.encode());
+    await _prefs.setString(todayKey(), stats.encode());
 
     // Cloud sync
     if (uid != null && uid.isNotEmpty) {
-      try {
-        final serverCount = await SupabaseService.incrementReelCount(uid);
-        // If server returns a different count, use the higher one
-        // (the server count includes reels from the extension too)
-        if (serverCount > 0 && serverCount != stats.total) {
-          stats.total = serverCount;
-          await _prefs.setString(_todayKey(), stats.encode());
-        }
-      } catch (_) {
-        // Cloud sync failure is non-critical
-      }
+      unawaited(SupabaseService.incrementReelCount(uid));
     }
 
     return stats;
@@ -64,7 +55,8 @@ class StatsService {
       final key = _dateKey(i);
       final dateStr = key.replaceFirst(_statsPrefix, '');
       final raw = _prefs.getString(key);
-      final dayStats = raw != null ? DailyStats.decode(raw) : DailyStats.empty();
+      final dayStats =
+          raw != null ? DailyStats.decode(raw) : DailyStats.empty();
 
       stats.add({
         'date': dateStr,
@@ -99,7 +91,7 @@ class StatsService {
   // ─── Reset ──────────────────────────────────────────────────────────
 
   Future<void> resetToday() async {
-    await _prefs.setString(_todayKey(), DailyStats.empty().encode());
+    await _prefs.setString(todayKey(), DailyStats.empty().encode());
   }
 
   // ─── Settings ───────────────────────────────────────────────────────
@@ -123,10 +115,12 @@ class StatsService {
   /// Remove stats older than 90 days (same as extension's cleanup alarm).
   Future<void> cleanupOldData() async {
     final cutoff = DateTime.now().subtract(const Duration(days: 90));
-    final keys = _prefs.getKeys().where((k) => k.startsWith(_statsPrefix));
+    final keys = _prefs.getKeys().where(
+      (k) => k.startsWith(_statsPrefix) || k.startsWith('pending_'),
+    );
 
     for (final key in keys) {
-      final dateStr = key.replaceFirst(_statsPrefix, '');
+      final dateStr = key.split("_")[1];
       try {
         final date = DateTime.parse(dateStr);
         if (date.isBefore(cutoff)) {

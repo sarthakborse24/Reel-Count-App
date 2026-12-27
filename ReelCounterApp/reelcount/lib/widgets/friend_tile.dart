@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../models/user_profile.dart';
 import '../theme/app_theme.dart';
 
@@ -60,7 +59,7 @@ class FriendTile extends StatelessWidget {
                   )
                 : Text(
                     '#$rank',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.textMuted,
@@ -98,7 +97,7 @@ class FriendTile extends StatelessWidget {
                     Flexible(
                       child: Text(
                         profile.username,
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.textPrimary,
@@ -117,7 +116,7 @@ class FriendTile extends StatelessWidget {
                         ),
                         child: Text(
                           'You',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.accentPurple,
@@ -130,7 +129,7 @@ class FriendTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   profile.friendCode,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
                     color: AppTheme.textMuted,
@@ -146,7 +145,7 @@ class FriendTile extends StatelessWidget {
             children: [
               Text(
                 '${profile.dailyCount}',
-                style: GoogleFonts.inter(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   color: AppTheme.textPrimary,
@@ -154,7 +153,7 @@ class FriendTile extends StatelessWidget {
               ),
               Text(
                 'reels',
-                style: GoogleFonts.inter(
+                style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
                   color: AppTheme.textMuted,

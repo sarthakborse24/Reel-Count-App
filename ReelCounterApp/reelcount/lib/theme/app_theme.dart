@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Dark theme matching the Chrome extension's design system.
 class AppTheme {
   AppTheme._();
 
   // ─── Color Palette (from extension's UI.COLORS) ─────────────────────
-  static const Color bgPrimary = Color(0xFF0A0A1A);
-  static const Color bgSecondary = Color(0xFF1A1A2E);
+  static const Color bgPrimary = Color(0xFF0D141D);
+  static const Color bgSecondary = Color(0xFF17222F);
   static const Color bgCard = Color(0x0DFFFFFF);
   static const Color bgCardHover = Color(0x14FFFFFF);
 
-  static const Color accentPurple = Color(0xFF7C3AED);
-  static const Color accentCyan = Color(0xFF06B6D4);
+  static const Color accentPurple = Color(0xFFA99AFF);
+  static const Color accentCyan = Color(0xFF84F0C9);
 
   static const Color textPrimary = Color(0xFFF1F5F9);
   static const Color textSecondary = Color(0xFF94A3B8);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF99ABBE);
 
   static const Color border = Color(0x1AFFFFFF);
 
@@ -32,7 +31,7 @@ class AppTheme {
   );
 
   static const LinearGradient cardGradient = LinearGradient(
-    colors: [Color(0xFF1A1A2E), Color(0xFF16213E)],
+    colors: [Color(0xFF17222F), Color(0xFF16213E)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -71,7 +70,7 @@ class AppTheme {
     final base = ThemeData.dark();
     return base.copyWith(
       scaffoldBackgroundColor: bgPrimary,
-      textTheme: GoogleFonts.interTextTheme(base.textTheme).apply(
+      textTheme: base.textTheme.apply(
         bodyColor: textPrimary,
         displayColor: textPrimary,
       ),
@@ -80,7 +79,7 @@ class AppTheme {
         secondary: accentCyan,
         surface: bgSecondary,
         error: danger,
-        onPrimary: textPrimary,
+        onPrimary: bgPrimary,
         onSecondary: textPrimary,
         onSurface: textPrimary,
         onError: textPrimary,
@@ -90,7 +89,7 @@ class AppTheme {
         foregroundColor: textPrimary,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.inter(
+        titleTextStyle: TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.w800,
           color: textPrimary,
@@ -110,7 +109,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
-          return GoogleFonts.inter(
+          return TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
             color: isSelected ? accentPurple : textMuted,
@@ -127,13 +126,13 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: accentPurple,
-          foregroundColor: textPrimary,
+          foregroundColor: bgPrimary,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-          textStyle: GoogleFonts.inter(
+          textStyle: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -147,7 +146,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-          textStyle: GoogleFonts.inter(
+          textStyle: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -170,7 +169,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: accentPurple, width: 1.5),
         ),
-        hintStyle: GoogleFonts.inter(color: textMuted),
+        hintStyle: TextStyle(color: textMuted),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -186,7 +185,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: bgSecondary,
-        contentTextStyle: GoogleFonts.inter(color: textPrimary),
+        contentTextStyle: TextStyle(color: textPrimary),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         behavior: SnackBarBehavior.floating,
       ),

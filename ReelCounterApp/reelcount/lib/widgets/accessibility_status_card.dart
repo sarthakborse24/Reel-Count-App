@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 
 /// Shows whether the Accessibility Service is enabled, with a button to open settings.
@@ -63,7 +62,7 @@ class AccessibilityStatusCard extends StatelessWidget {
               children: [
                 Text(
                   'Auto-Tracking Active',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.success,
@@ -72,7 +71,7 @@ class AccessibilityStatusCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   'Counting reels in the background',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppTheme.textMuted,
                   ),
@@ -114,7 +113,7 @@ class AccessibilityStatusCard extends StatelessWidget {
               children: [
                 Text(
                   'Tracking Paused',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.warning,
@@ -123,7 +122,7 @@ class AccessibilityStatusCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   'Sign in to start auto-tracking',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppTheme.textMuted,
                   ),
@@ -175,7 +174,7 @@ class AccessibilityStatusCard extends StatelessWidget {
                 children: [
                   Text(
                     'Enable Auto-Tracking',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.accentPurple,
@@ -184,7 +183,7 @@ class AccessibilityStatusCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'Tap to grant Accessibility Service permission',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppTheme.textMuted,
                     ),

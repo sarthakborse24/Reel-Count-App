@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/app_state.dart';
@@ -36,7 +35,10 @@ class _AuthScreenState extends State<AuthScreen>
       begin: const Offset(0, 0.3),
       end: Offset.zero,
     ).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.2, 0.8, curve: Curves.easeOutCubic)),
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.2, 0.8, curve: Curves.easeOutCubic),
+      ),
     );
   }
 
@@ -75,11 +77,7 @@ class _AuthScreenState extends State<AuthScreen>
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0F0F23),
-              AppTheme.bgPrimary,
-              Color(0xFF0D0D1A),
-            ],
+            colors: [Color(0xFF0F0F23), AppTheme.bgPrimary, Color(0xFF0D0D1A)],
           ),
         ),
         child: SafeArea(
@@ -87,11 +85,14 @@ class _AuthScreenState extends State<AuthScreen>
             opacity: _fadeIn,
             child: SlideTransition(
               position: _slideUp,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 26,
+                  vertical: 36,
+                ),
                 child: Column(
                   children: [
-                    const Spacer(flex: 2),
+                    const SizedBox(height: 24),
 
                     // Brain icon with glow
                     _buildBrainHero(),
@@ -99,11 +100,12 @@ class _AuthScreenState extends State<AuthScreen>
 
                     // Title
                     ShaderMask(
-                      shaderCallback: (bounds) =>
-                          AppTheme.accentGradient.createShader(bounds),
+                      shaderCallback:
+                          (bounds) =>
+                              AppTheme.accentGradient.createShader(bounds),
                       child: Text(
                         'Reel Counter',
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 36,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
@@ -115,9 +117,9 @@ class _AuthScreenState extends State<AuthScreen>
 
                     // Subtitle
                     Text(
-                      'Track your reels. Save your brain.\nSync across all devices.',
+                      'See your count while you scroll.\nSet a limit for Reels and Shorts.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
                         color: AppTheme.textSecondary,
@@ -125,8 +127,17 @@ class _AuthScreenState extends State<AuthScreen>
                       ),
                     ),
 
-                    const Spacer(flex: 2),
+                    const SizedBox(height: 24),
 
+                    FilledButton.icon(
+                      onPressed:
+                          _isLoading
+                              ? null
+                              : () => context.read<AppState>().useOffline(),
+                      icon: const Icon(Icons.phone_android),
+                      label: const Text('Start without an account'),
+                    ),
+                    const SizedBox(height: 12),
                     // Google Sign-In button
                     _buildGoogleButton(),
                     const SizedBox(height: 14),
@@ -137,15 +148,12 @@ class _AuthScreenState extends State<AuthScreen>
 
                     // Privacy note
                     Text(
-                      'We only track reel counts — never your content.',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        color: AppTheme.textMuted,
-                      ),
+                      'Offline counts stay on this phone. Accounts sync counts for friends.',
+                      style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
                       textAlign: TextAlign.center,
                     ),
 
-                    const Spacer(),
+                    const SizedBox(height: 8),
                   ],
                 ),
               ),
@@ -175,12 +183,7 @@ class _AuthScreenState extends State<AuthScreen>
           ),
         ],
       ),
-      child: Center(
-        child: Text(
-          '🧠',
-          style: TextStyle(fontSize: 72),
-        ),
-      ),
+      child: Center(child: Text('🧠', style: TextStyle(fontSize: 72))),
     );
   }
 
@@ -198,40 +201,47 @@ class _AuthScreenState extends State<AuthScreen>
           ),
           elevation: 0,
         ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Google logo
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text('G', 
-                      style: TextStyle(
-                        fontSize: 20, 
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF4285F4),
+        child:
+            _isLoading
+                ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                )
+                : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Google logo
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'G',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF4285F4),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Continue with Google',
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Continue with Google',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
       ),
     );
   }
@@ -243,16 +253,14 @@ class _AuthScreenState extends State<AuthScreen>
       child: OutlinedButton(
         onPressed: _isLoading ? null : () => _signIn(false),
         style: OutlinedButton.styleFrom(
-          side: BorderSide(
-            color: AppTheme.border,
-          ),
+          side: BorderSide(color: AppTheme.border),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
         ),
         child: Text(
-          'Continue without account',
-          style: GoogleFonts.inter(
+          'Use a guest account',
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w500,
             color: AppTheme.textSecondary,

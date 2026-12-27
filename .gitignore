@@ -3,3 +3,11 @@
 *.log
 .DS_Store
 Thumbs.db
+
+# Local Android signing material and generated outputs
+*.jks
+*.keystore
+key.properties
+*.apk
+/ReelCounterApp/reelcount/android/build/
+/ReelCounterApp/reelcount/android/.kotlin/

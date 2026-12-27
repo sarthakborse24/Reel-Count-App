@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 
 /// Compact card showing platform icon, count, and name.
@@ -66,7 +65,7 @@ class PlatformCard extends StatelessWidget {
           // Count
           Text(
             '$count',
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w800,
               color: AppTheme.textPrimary,
@@ -76,7 +75,7 @@ class PlatformCard extends StatelessWidget {
           // Name
           Text(
             name,
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
               color: AppTheme.textMuted,
